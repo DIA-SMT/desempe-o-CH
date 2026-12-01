@@ -11,11 +11,11 @@ import { clienteAdmin } from '@/lib/supabase/admin';
 const POR_PAGINA = 50;
 
 export default async function Evaluaciones({ searchParams }: {
-  searchParams: Promise<{ q?: string; secretaria?: string; estado?: string; pagina?: string }>;
+  searchParams: Promise<{ q?: string; secretaria?: string; unidad?: string; estado?: string; pagina?: string }>;
 }) {
   const usuario = await requerirCH();
   const ve = puedeVerRespuestas(usuario);
-  const { q = '', secretaria = '', estado = '', pagina = '1' } = await searchParams;
+  const { q = '', secretaria = '', unidad = '', estado = '', pagina = '1' } = await searchParams;
   const db = clienteAdmin();
   const periodo = await periodoActual(db);
   if (!periodo) return <section className="card vacio"><h2>Todavía no hay un período de evaluación</h2></section>;
@@ -28,6 +28,7 @@ export default async function Evaluaciones({ searchParams }: {
   const t = normalizar(q.trim());
   const filas = D.padron
     .filter((a) => !secretaria || a.secretaria === secretaria)
+    .filter((a) => !unidad || a.unidad_codigo === unidad)
     .filter((a) => !estado || (ev.get(a.legajo)?.estado ?? 'pendiente') === estado)
     .filter((a) => !t || a.legajo.includes(t) || normalizar(a.nombre).includes(t))
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
@@ -35,9 +36,16 @@ export default async function Evaluaciones({ searchParams }: {
   const pag = Math.min(Math.max(1, Number(pagina) || 1), paginas);
   const visibles = filas.slice((pag - 1) * POR_PAGINA, pag * POR_PAGINA);
   const secretarias = [...new Set(D.padron.map((a) => a.secretaria).filter((s): s is string => !!s))].sort((a, b) => a.localeCompare(b, 'es'));
+  // Reparticiones con gente en el padrón (de la secretaría elegida, si hay una)
+  const nombresUnidad = new Map<string, string>();
+  for (const a of D.padron) if (!secretaria || a.secretaria === secretaria) nombresUnidad.set(a.unidad_codigo, a.unidad_nombre);
+  const repetidos = new Set([...nombresUnidad.values()].filter((n, i, t) => t.indexOf(n) !== i));
+  const unidades = [...nombresUnidad]
+    .map(([valor, texto]) => ({ valor, texto: repetidos.has(texto) ? `${texto} (${valor})` : texto }))
+    .sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
 
   const enlace = (n: number) => {
-    const p = new URLSearchParams({ ...(q && { q }), ...(secretaria && { secretaria }), ...(estado && { estado }), pagina: String(n) });
+    const p = new URLSearchParams({ ...(q && { q }), ...(secretaria && { secretaria }), ...(unidad && { unidad }), ...(estado && { estado }), pagina: String(n) });
     return `/ch/evaluaciones?${p}`;
   };
 
@@ -51,7 +59,8 @@ export default async function Evaluaciones({ searchParams }: {
       <Filtros
         campos={[
           { nombre: 'q', etiqueta: 'Buscar por legajo o nombre' },
-          { nombre: 'secretaria', etiqueta: 'Secretaría', todas: 'Todas', opciones: secretarias.map((s) => ({ valor: s, texto: s })) },
+          { nombre: 'secretaria', etiqueta: 'Secretaría', todas: 'Todas', opciones: secretarias.map((s) => ({ valor: s, texto: s })), limpia: ['unidad'] },
+          { nombre: 'unidad', etiqueta: 'Repartición', todas: 'Todas', opciones: unidades },
           { nombre: 'estado', etiqueta: 'Estado', todas: 'Todos', opciones: [
             { valor: 'enviada', texto: 'Enviadas' }, { valor: 'borrador', texto: 'Borradores' }, { valor: 'pendiente', texto: 'Sin evaluar' },
           ] },

@@ -8,6 +8,7 @@ export interface CampoFiltro {
   etiqueta: string;
   opciones?: { valor: string; texto: string }[]; // sin opciones: campo de búsqueda
   todas?: string;
+  limpia?: string[]; // otros campos que se vacían al cambiar este (p. ej. la repartición al cambiar de secretaría)
 }
 
 // Fila de filtros que actualiza la dirección (?campo=valor); la página se vuelve a calcular en el servidor.
@@ -22,6 +23,7 @@ export function Filtros({ campos, resumen }: { campos: CampoFiltro[]; resumen?: 
   const aplicar = (nombre: string, valor: string) => {
     const p = new URLSearchParams(params);
     if (valor) p.set(nombre, valor); else p.delete(nombre);
+    for (const otro of campos.find((c) => c.nombre === nombre)?.limpia ?? []) p.delete(otro);
     p.delete('pagina');
     router.replace(p.size ? `${ruta}?${p}` : ruta, { scroll: false });
   };
