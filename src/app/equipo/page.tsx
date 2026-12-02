@@ -1,11 +1,12 @@
 import Link from 'next/link';
+import { AvisoCierre } from '@/components/AvisoCierre';
 import { Barras, TablaBarras, type FilaBarra } from '@/components/Graficos';
 import { Migue } from '@/components/Migue';
 import { TarjetaGrafico } from '@/components/TarjetaGrafico';
 import { MAIL_CH } from '@/lib/contacto';
 import { respondidas } from '@/lib/escala';
 import { f1, promedio } from '@/lib/formato';
-import { fecha, periodoActual, textoCierre } from '@/lib/periodos';
+import { fecha, HORA_CIERRE, periodoActual, textoCierre } from '@/lib/periodos';
 import { esCH, requerirUsuario } from '@/lib/sesion';
 import { traerTodo } from '@/lib/supabase/admin';
 import { clienteServidor } from '@/lib/supabase/servidor';
@@ -109,12 +110,14 @@ export default async function Equipo({ searchParams }: { searchParams: Promise<{
         )}
       </section>
 
+      <AvisoCierre periodo={periodo} />
+
       {filas.length > 0 && enviadas === filas.length && (
         <section className="card done-card">
           <Migue />
           <div>
             <h2>¡Listo! Evaluaste a todo tu equipo.</h2>
-            <p className="sub">Gracias. Podés revisar o corregir cualquier evaluación hasta el {fecha(periodo.cierre)}.</p>
+            <p className="sub">Gracias. Podés revisar o corregir cualquier evaluación hasta el {fecha(periodo.cierre)} a las {HORA_CIERRE}.</p>
           </div>
         </section>
       )}

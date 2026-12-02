@@ -422,6 +422,8 @@ img{max-width:100%}
 .error-msg{font-size:.88rem;color:var(--bad-fg);background:var(--bad-bg);border-radius:8px;padding:10px 12px}
 .ok-msg{font-size:.88rem;color:var(--ok-fg);background:var(--ok-bg);border-radius:8px;padding:10px 12px}
 .aviso{font-size:.88rem;color:var(--ink-2);background:var(--surface-2);border-radius:8px;padding:12px 14px}
+.aviso-cierre{font-size:.92rem;line-height:1.45;color:var(--warn-fg);background:var(--warn-bg);border-left:4px solid var(--warn);border-radius:8px;padding:12px 14px;margin:0 0 16px}
+.aviso-cierre.urgente{color:var(--bad-fg);background:var(--bad-bg);border-left-color:var(--bad)}
 .ingreso{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px 48px;align-items:center;max-width:920px;margin:24px auto 0}
 .ingreso .card{padding:26px;display:grid;gap:14px}
 .ingreso form{display:grid;gap:12px}

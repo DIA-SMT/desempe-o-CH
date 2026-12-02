@@ -1,7 +1,7 @@
 import { LeyendaCategorias, Regla } from '@/components/Escala';
 import { esSinMail } from '@/lib/cidituc';
 import { f0 } from '@/lib/formato';
-import { fecha, periodoActual } from '@/lib/periodos';
+import { fecha, HORA_CIERRE, periodoActual } from '@/lib/periodos';
 import { puedeGestionarUsuarios, requerirCH, ROLES, type Rol } from '@/lib/sesion';
 import { clienteAdmin, traerTodo } from '@/lib/supabase/admin';
 import { abrirPeriodo, actualizarFoto, cambiarUsuario, cerrarPeriodo, crearPeriodo, guardarUsuarioCH, sincronizarAhora } from '../actions';
@@ -87,6 +87,9 @@ export default async function Configuracion() {
                     <input type="hidden" name="id" value={periodo.id} />
                     <input name="confirmar" type="text" placeholder="Escribí CERRAR" aria-label="Confirmación para cerrar" style={{ maxWidth: 160 }} />
                     <button className="btn">Cerrar período</button>
+                    <span className="sub" style={{ fontSize: '.82rem' }}>
+                      Si no lo cerrás antes, se cierra solo el {fecha(periodo.cierre)} a las {HORA_CIERRE}.
+                    </span>
                   </form>
                 </div>
               )}

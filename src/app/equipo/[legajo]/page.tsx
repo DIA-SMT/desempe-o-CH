@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
-import { fecha, periodoActual } from '@/lib/periodos';
+import { AvisoCierre } from '@/components/AvisoCierre';
+import { fecha, HORA_CIERRE, periodoActual } from '@/lib/periodos';
 import { requerirUsuario } from '@/lib/sesion';
 import { clienteServidor } from '@/lib/supabase/servidor';
 import type { FilaCompetencia } from '@/lib/tipos';
@@ -25,24 +26,27 @@ export default async function Evaluar({ params }: { params: Promise<{ legajo: st
 
   const comps = (competencias ?? []) as FilaCompetencia[];
   const nota = evaluacion?.estado === 'enviada'
-    ? `Enviada el ${fecha(evaluacion.enviada_en!)}. Podés modificarla hasta el cierre del período (${fecha(periodo.cierre)}).`
+    ? `Enviada el ${fecha(evaluacion.enviada_en!)}. Podés modificarla hasta el cierre del período (${fecha(periodo.cierre)} a las ${HORA_CIERRE}).`
     : evaluacion ? `Tenés un borrador guardado el ${fecha(evaluacion.actualizada_en)}. Seguí desde donde lo dejaste.` : null;
 
   return (
-    <FormEvaluacion
-      agente={{ legajo: agente.legajo, nombre: agente.nombre, unidad: agente.unidad_nombre }}
-      evaluador={usuario.nombre}
-      competencias={comps}
-      inicial={{
-        puntajes: (evaluacion?.puntajes as (number | null)[] | undefined) ?? comps.map(() => null),
-        agrupamiento: evaluacion?.agrupamiento ?? null,
-        observaciones: evaluacion?.observaciones ?? '',
-        enviada: evaluacion?.estado === 'enviada',
-      }}
-      nota={nota}
-      cierre={fecha(periodo.cierre)}
-      historial={((historial ?? []) as { periodo: string; cierre: string; total: number }[])
-        .sort((a, b) => b.cierre.localeCompare(a.cierre)).map((h) => ({ periodo: h.periodo, total: h.total }))}
-    />
+    <>
+      <AvisoCierre periodo={periodo} />
+      <FormEvaluacion
+        agente={{ legajo: agente.legajo, nombre: agente.nombre, unidad: agente.unidad_nombre }}
+        evaluador={usuario.nombre}
+        competencias={comps}
+        inicial={{
+          puntajes: (evaluacion?.puntajes as (number | null)[] | undefined) ?? comps.map(() => null),
+          agrupamiento: evaluacion?.agrupamiento ?? null,
+          observaciones: evaluacion?.observaciones ?? '',
+          enviada: evaluacion?.estado === 'enviada',
+        }}
+        nota={nota}
+        cierre={`${fecha(periodo.cierre)} a las ${HORA_CIERRE}`}
+        historial={((historial ?? []) as { periodo: string; cierre: string; total: number }[])
+          .sort((a, b) => b.cierre.localeCompare(a.cierre)).map((h) => ({ periodo: h.periodo, total: h.total }))}
+      />
+    </>
   );
 }
