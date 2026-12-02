@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { esSinMail } from '@/lib/cidituc';
 import { datosPeriodo, evaluadores } from '@/lib/datos-ch';
 import { categoria, nombreAgrupamiento } from '@/lib/escala';
-import { fecha, periodoActual, periodoAnterior } from '@/lib/periodos';
+import { diaEnTucuman, diasFueraDeTermino, fecha, periodoActual, periodoAnterior } from '@/lib/periodos';
 import { esCH, puedeVerRespuestas, usuarioActual } from '@/lib/sesion';
 import { clienteAdmin } from '@/lib/supabase/admin';
 import { clienteServidor } from '@/lib/supabase/servidor';
@@ -30,7 +30,8 @@ export async function GET(request: NextRequest) {
   const prev = new Map((P?.evaluaciones ?? []).filter((e) => e.estado === 'enviada').map((e) => [e.legajo, e.total]));
   const padron = D.padron.filter((a) => !secretaria || a.secretaria === secretaria).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 
-  const encabezado = ['Legajo', 'Apellido y nombre', 'Secretaría', 'Unidad', 'Evaluador/a', 'Mail del evaluador', 'Estado', 'Fecha de envío'];
+  const encabezado = ['Legajo', 'Apellido y nombre', 'Secretaría', 'Unidad', 'Evaluador/a', 'Mail del evaluador', 'Estado', 'Fecha de envío',
+    'En término', 'Días fuera de término'];
   if (tipo === 'resultados') {
     encabezado.push('Agrupamiento', ...D.competencias.map((c) => c.nombre), 'Total', 'Categoría');
     if (anterior) encabezado.push(`Total ${anterior.nombre}`);
@@ -41,8 +42,10 @@ export async function GET(request: NextRequest) {
     const enviada = e?.estado === 'enviada';
     const fila: (string | number | null | undefined)[] = [
       a.legajo, a.nombre, a.secretaria, a.unidad_nombre, u?.nombre ?? 'Sin evaluador', esSinMail(u?.email) ? '' : u?.email,
-      enviada ? 'Enviada' : e ? 'Borrador' : 'Sin evaluar', enviada && e.enviada_en ? fecha(e.enviada_en) : '',
+      enviada ? 'Enviada' : e ? 'Borrador' : 'Sin evaluar', enviada && e.enviada_en ? fecha(diaEnTucuman(e.enviada_en)) : '',
     ];
+    const tarde = enviada ? diasFueraDeTermino(e.enviada_en, periodo.cierre) : 0;
+    fila.push(enviada ? (tarde ? 'No' : 'Sí') : '', enviada && tarde ? tarde : '');
     if (tipo === 'resultados') {
       fila.push(enviada ? nombreAgrupamiento(e.agrupamiento) : '', ...D.competencias.map((_, i) => (enviada ? e.puntajes[i] : '')),
         enviada ? e.total : '', enviada ? categoria(e.total).nombre : '');

@@ -13,6 +13,7 @@ export interface FilaEquipo {
   total: number;
   respondidas: number;
   fecha: string | null;
+  tarde: number; // días después del vencimiento en que se envió por primera vez (0: en término)
   anterior: { periodo: string; total: number } | null; // llega recién con la de este período enviada
 }
 
@@ -94,7 +95,11 @@ export function ListaEquipo({ filas, marcado }: { filas: FilaEquipo[]; marcado?:
               </div>
               <div className="meta">
                 <div>
-                  {f.estado === 'enviada' ? (
+                  {f.estado === 'enviada' && f.tarde > 0 ? (
+                    <span className="pill warn" title={`Enviada ${f.tarde} ${f.tarde === 1 ? 'día' : 'días'} después del vencimiento`}>
+                      Enviada {f.fecha} · fuera de término
+                    </span>
+                  ) : f.estado === 'enviada' ? (
                     <span className="pill ok">Enviada {f.fecha}</span>
                   ) : f.estado === 'borrador' ? (
                     <span className="pill warn">Borrador · {f.respondidas}/10</span>

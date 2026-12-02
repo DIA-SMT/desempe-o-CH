@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { AvisoCierre } from '@/components/AvisoCierre';
-import { fecha, HORA_CIERRE, periodoActual } from '@/lib/periodos';
+import { diaEnTucuman, diasFueraDeTermino, fecha, periodoActual, textoDias } from '@/lib/periodos';
 import { requerirUsuario } from '@/lib/sesion';
 import { clienteServidor } from '@/lib/supabase/servidor';
 import type { FilaCompetencia } from '@/lib/tipos';
@@ -25,8 +25,9 @@ export default async function Evaluar({ params }: { params: Promise<{ legajo: st
   if (!agente) notFound();
 
   const comps = (competencias ?? []) as FilaCompetencia[];
+  const tarde = evaluacion?.estado === 'enviada' ? diasFueraDeTermino(evaluacion.enviada_en, periodo.cierre) : 0;
   const nota = evaluacion?.estado === 'enviada'
-    ? `Enviada el ${fecha(evaluacion.enviada_en!)}. Podés modificarla hasta el cierre del período (${fecha(periodo.cierre)} a las ${HORA_CIERRE}).`
+    ? `Enviada el ${fecha(diaEnTucuman(evaluacion.enviada_en!))}${tarde ? `, fuera de término (${textoDias(tarde)} después del vencimiento)` : ''}. Podés modificarla mientras el período siga abierto.`
     : evaluacion ? `Tenés un borrador guardado el ${fecha(evaluacion.actualizada_en)}. Seguí desde donde lo dejaste.` : null;
 
   return (
@@ -43,7 +44,6 @@ export default async function Evaluar({ params }: { params: Promise<{ legajo: st
           enviada: evaluacion?.estado === 'enviada',
         }}
         nota={nota}
-        cierre={`${fecha(periodo.cierre)} a las ${HORA_CIERRE}`}
         historial={((historial ?? []) as { periodo: string; cierre: string; total: number }[])
           .sort((a, b) => b.cierre.localeCompare(a.cierre)).map((h) => ({ periodo: h.periodo, total: h.total }))}
       />

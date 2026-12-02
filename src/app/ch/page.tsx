@@ -9,7 +9,7 @@ import { datosPeriodo, evaluadores, resumenPeriodos, ultimosIngresos } from '@/l
 import { AGRUPAMIENTOS, categoria } from '@/lib/escala';
 import { nombreCorto } from '@/lib/competencias';
 import { f0, f1, pct, promedio } from '@/lib/formato';
-import { diasParaCierre, fecha, periodoActual, periodoAnterior, textoCierre } from '@/lib/periodos';
+import { diasFueraDeTermino, diasParaCierre, fecha, periodoActual, periodoAnterior, textoCierre } from '@/lib/periodos';
 import { puedeVerRespuestas, requerirCH } from '@/lib/sesion';
 import { clienteAdmin } from '@/lib/supabase/admin';
 import type { FilaEvaluacion } from '@/lib/tipos';
@@ -92,9 +92,12 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
   ];
 
   // Ritmo de carga: envíos acumulados por día, del inicio a hoy
+  // Si ya venció y sigue abierto, el gráfico llega hasta hoy (lo enviado fuera de término también cuenta)
   const hoy = diaDe(new Date().toISOString());
-  const diasPeriodo = diasEntre(periodo.inicio, periodo.cierre) + 1;
-  const hasta = hoy < periodo.cierre ? hoy : periodo.cierre;
+  const plazo = diasEntre(periodo.inicio, periodo.cierre) + 1;
+  const hasta = hoy < periodo.cierre ? hoy : abierto ? hoy : periodo.cierre;
+  const diasPeriodo = Math.max(plazo, diasEntre(periodo.inicio, hasta) + 1);
+  const fueraDeTermino = enviadasSel.filter((e) => diasFueraDeTermino(e.enviada_en, periodo.cierre) > 0).length;
   const porDia = new Map<string, number>();
   for (const e of enviadasSel) {
     const d = e.enviada_en ? diaDe(e.enviada_en) : periodo.inicio;
@@ -225,7 +228,10 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
           <p className="kpi-label">Avance de la carga</p>
           <p className="kpi-val">{pct(avance)}</p>
           <div className="meter"><span style={{ width: `${avance * 100}%` }} /></div>
-          <p className="kpi-sub">{f0(enviadasSel.length)} de {f0(padron.length)} evaluaciones enviadas</p>
+          <p className="kpi-sub">
+            {f0(enviadasSel.length)} de {f0(padron.length)} evaluaciones enviadas
+            {fueraDeTermino > 0 && <> · {f0(enviadasSel.length - fueraDeTermino)} en término y {f0(fueraDeTermino)} fuera de término</>}
+          </p>
         </div>
         <div className="card kpi">
           <p className="kpi-label">Puntaje promedio</p>
@@ -249,10 +255,10 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
         {abierto && puntos.length > 0 && (
           <TarjetaGrafico className="span2" titulo="Ritmo de carga"
             subtitulo={`${f0(enviadasSel.length)} de ${f0(padron.length)} enviadas.${proyeccion != null && restantes > 0
-              ? ` A este ritmo (${f1(porDiaActual)} por día) se llega al ${pct(padron.length ? proyeccion / padron.length : 0)} al cierre; para terminar hacen falta ${f0(necesarioPorDia)} por día.`
-              : ''}`}
-            leyenda={<LeyendaRitmo />} tabla={<TablaRitmo puntos={puntos} dias={diasPeriodo} total={padron.length} />}>
-            <Ritmo puntos={puntos} dias={diasPeriodo} total={padron.length} proyeccion={proyeccion} />
+              ? ` A este ritmo (${f1(porDiaActual)} por día) se llega al ${pct(padron.length ? proyeccion / padron.length : 0)} al vencimiento; para terminar hacen falta ${f0(necesarioPorDia)} por día.`
+              : ''}${fueraDeTermino > 0 ? ` Fuera de término: ${f0(fueraDeTermino)}.` : ''}`}
+            leyenda={<LeyendaRitmo />} tabla={<TablaRitmo puntos={puntos} dias={diasPeriodo} total={padron.length} plazo={plazo} />}>
+            <Ritmo puntos={puntos} dias={diasPeriodo} total={padron.length} proyeccion={proyeccion} plazo={plazo} />
           </TarjetaGrafico>
         )}
         <TarjetaGrafico titulo="Evaluadores" subtitulo="Cuántos llegaron a cada paso"

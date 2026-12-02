@@ -4,7 +4,7 @@ import { ChipCategoria } from '@/components/Escala';
 import { Leyenda } from '@/components/Graficos';
 import { nombreCorto } from '@/lib/competencias';
 import { nombreAgrupamiento, respondidas } from '@/lib/escala';
-import { fecha, periodoActual, periodoAnterior } from '@/lib/periodos';
+import { diaEnTucuman, diasFueraDeTermino, fecha, periodoActual, periodoAnterior, textoDias } from '@/lib/periodos';
 import { puedeVerRespuestas, requerirCH } from '@/lib/sesion';
 import { clienteServidor } from '@/lib/supabase/servidor';
 import type { FilaCompetencia } from '@/lib/tipos';
@@ -80,7 +80,15 @@ export default async function Detalle({ params }: { params: Promise<{ legajo: st
           {enviada && prevRes.data?.estado === 'enviada' && (
             <div><dt>Cambio</dt><b><Cambio d={ev!.total - prevRes.data.total} /></b><span className="muted" style={{ fontSize: '.8rem' }}>puntos</span></div>
           )}
-          {ev && <div><dt>{enviada ? 'Enviada' : 'Guardada'}</dt><dd className="num">{fecha(enviada ? ev.enviada_en! : ev.actualizada_en)}</dd></div>}
+          {ev && (
+            <div>
+              <dt>{enviada ? 'Enviada' : 'Guardada'}</dt>
+              <dd className="num">{fecha(diaEnTucuman(enviada ? ev.enviada_en! : ev.actualizada_en))}</dd>
+              {enviada && diasFueraDeTermino(ev.enviada_en, periodo.cierre) > 0 && (
+                <span className="pill warn">Fuera de término (+{textoDias(diasFueraDeTermino(ev.enviada_en, periodo.cierre))})</span>
+              )}
+            </div>
+          )}
         </dl>
         <Leyenda actual={periodo.nombre} anterior={anterior && prev ? anterior.nombre : null} />
         <div className="d-rows">

@@ -154,19 +154,24 @@ export function TablaDistribucion({ series }: { series: { nombre: string; conteo
   );
 }
 
-// Envíos acumulados por día contra el ritmo necesario para terminar al cierre,
+// Envíos acumulados por día contra el ritmo necesario para terminar al vencimiento,
 // con la proyección al ritmo actual. Las líneas se dibujan en SVG y el texto en HTML.
 export interface PuntoRitmo { fecha: string; acumuladas: number }
 
-export function Ritmo({ puntos, dias, total, proyeccion }: {
+// Necesario para terminar al vencimiento: crece hasta el día `plazo` y después queda en el total.
+const necesarioAl = (i: number, plazo: number, total: number) => Math.round(total * (plazo > 1 ? Math.min(1, i / (plazo - 1)) : 1));
+
+export function Ritmo({ puntos, dias, total, proyeccion, plazo = dias }: {
   puntos: PuntoRitmo[]; // desde el inicio hasta hoy (o el cierre)
-  dias: number;         // días del período, contando el primero y el último
+  dias: number;         // días que muestra el gráfico, contando el primero y el último
   total: number;        // evaluaciones a completar
   proyeccion: number | null;
+  plazo?: number;       // días hasta el vencimiento; si es menor que `dias`, se está evaluando fuera de término
 }) {
   const x = (i: number) => (dias > 1 ? (i / (dias - 1)) * 100 : 0);
   const y = (n: number) => 100 - (total ? (n / total) * 100 : 0);
-  const necesario = (i: number) => Math.round(total * (dias > 1 ? i / (dias - 1) : 1));
+  const necesario = (i: number) => necesarioAl(i, plazo, total);
+  const vencido = plazo < dias;
   const ultimo = puntos.length - 1;
   const fin = puntos[ultimo];
   return (
@@ -176,7 +181,9 @@ export function Ritmo({ puntos, dias, total, proyeccion }: {
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {[0, 50].map((g) => <line key={g} className="r-grid" x1="0" x2="100" y1={g} y2={g} vectorEffect="non-scaling-stroke" />)}
           <line className="r-base" x1="0" x2="100" y1="100" y2="100" vectorEffect="non-scaling-stroke" />
-          <line className="r-meta" x1="0" y1="100" x2="100" y2="0" vectorEffect="non-scaling-stroke" />
+          {vencido
+            ? <polyline className="r-meta" fill="none" points={`0,100 ${x(plazo - 1)},0 100,0`} vectorEffect="non-scaling-stroke" />
+            : <line className="r-meta" x1="0" y1="100" x2="100" y2="0" vectorEffect="non-scaling-stroke" />}
           {fin && proyeccion != null && ultimo < dias - 1 && (
             <line className="r-proy" x1={x(ultimo)} y1={y(fin.acumuladas)} x2="100" y2={y(proyeccion)} vectorEffect="non-scaling-stroke" />
           )}
@@ -198,13 +205,14 @@ export function Ritmo({ puntos, dias, total, proyeccion }: {
       <div className="ritmo-x" aria-hidden="true">
         <span style={{ left: 0 }}>{puntos[0]?.fecha}</span>
         {ultimo > 0 && ultimo < dias - 1 && <span className="hoy" style={{ left: `${x(ultimo)}%` }}>Hoy</span>}
-        <span style={{ right: 0 }}>Cierre</span>
+        {vencido && <span className="hoy" style={{ left: `${x(plazo - 1)}%` }}>Vencimiento</span>}
+        <span style={{ right: 0 }}>{vencido ? 'Hoy' : 'Vencimiento'}</span>
       </div>
     </div>
   );
 }
 
-export function TablaRitmo({ puntos, dias, total }: { puntos: PuntoRitmo[]; dias: number; total: number }) {
+export function TablaRitmo({ puntos, dias, total, plazo = dias }: { puntos: PuntoRitmo[]; dias: number; total: number; plazo?: number }) {
   return (
     <div className="table-wrap">
       <table className="data">
@@ -214,7 +222,7 @@ export function TablaRitmo({ puntos, dias, total }: { puntos: PuntoRitmo[]; dias
             <tr key={p.fecha}>
               <td>{p.fecha}</td>
               <td className="num">{f0(p.acumuladas)}</td>
-              <td className="num">{f0(total * (dias > 1 ? i / (dias - 1) : 1))}</td>
+              <td className="num">{f0(necesarioAl(i, plazo, total))}</td>
             </tr>
           ))}
         </tbody>

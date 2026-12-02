@@ -4,7 +4,7 @@ import { Filtros } from '@/components/Filtros';
 import { datosPeriodo, evaluadores } from '@/lib/datos-ch';
 import { respondidas } from '@/lib/escala';
 import { f0, normalizar } from '@/lib/formato';
-import { fecha, periodoActual, periodoAnterior } from '@/lib/periodos';
+import { diaEnTucuman, diasFueraDeTermino, fecha, periodoActual, periodoAnterior, textoDias } from '@/lib/periodos';
 import { puedeVerRespuestas, requerirCH } from '@/lib/sesion';
 import { clienteAdmin } from '@/lib/supabase/admin';
 
@@ -25,11 +25,18 @@ export default async function Evaluaciones({ searchParams }: {
   const ev = new Map(D.evaluaciones.map((e) => [e.legajo, e]));
   const prev = new Map((P?.evaluaciones ?? []).filter((e) => e.estado === 'enviada').map((e) => [e.legajo, e.total]));
 
+  // Días después del vencimiento en que se envió por primera vez (0: en término)
+  const tarde = (e: { enviada_en: string | null }) => diasFueraDeTermino(e.enviada_en, periodo.cierre);
   const t = normalizar(q.trim());
   const filas = D.padron
     .filter((a) => !secretaria || a.secretaria === secretaria)
     .filter((a) => !unidad || a.unidad_codigo === unidad)
-    .filter((a) => !estado || (ev.get(a.legajo)?.estado ?? 'pendiente') === estado)
+    .filter((a) => {
+      if (!estado) return true;
+      const e = ev.get(a.legajo);
+      if (estado === 'tarde') return e?.estado === 'enviada' && tarde(e) > 0;
+      return (e?.estado ?? 'pendiente') === estado;
+    })
     .filter((a) => !t || a.legajo.includes(t) || normalizar(a.nombre).includes(t))
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   const paginas = Math.max(1, Math.ceil(filas.length / POR_PAGINA));
@@ -62,7 +69,8 @@ export default async function Evaluaciones({ searchParams }: {
           { nombre: 'secretaria', etiqueta: 'Secretaría', todas: 'Todas', opciones: secretarias.map((s) => ({ valor: s, texto: s })), limpia: ['unidad'] },
           { nombre: 'unidad', etiqueta: 'Repartición', todas: 'Todas', opciones: unidades },
           { nombre: 'estado', etiqueta: 'Estado', todas: 'Todos', opciones: [
-            { valor: 'enviada', texto: 'Enviadas' }, { valor: 'borrador', texto: 'Borradores' }, { valor: 'pendiente', texto: 'Sin evaluar' },
+            { valor: 'enviada', texto: 'Enviadas' }, { valor: 'tarde', texto: 'Enviadas fuera de término' },
+            { valor: 'borrador', texto: 'Borradores' }, { valor: 'pendiente', texto: 'Sin evaluar' },
           ] },
         ]}
         resumen={`${f0(filas.length)} de ${f0(D.padron.length)} agentes`}
@@ -91,7 +99,11 @@ export default async function Evaluaciones({ searchParams }: {
                     <td className="nowrap">
                       {!e ? <span className="pill">Sin evaluar</span>
                         : e.estado === 'borrador' ? <span className="pill warn">Borrador · {respondidas(e.puntajes)}/10</span>
-                        : <span className="pill ok">Enviada {e.enviada_en ? fecha(e.enviada_en).slice(0, 5) : ''}</span>}
+                        : tarde(e) > 0
+                          ? <span className="pill warn" title={`Enviada ${textoDias(tarde(e))} después del vencimiento`}>
+                              Enviada {fecha(diaEnTucuman(e.enviada_en!)).slice(0, 5)} · fuera de término (+{textoDias(tarde(e))})
+                            </span>
+                          : <span className="pill ok">Enviada {e.enviada_en ? fecha(diaEnTucuman(e.enviada_en)).slice(0, 5) : ''}</span>}
                     </td>
                     {ve && (
                       <>

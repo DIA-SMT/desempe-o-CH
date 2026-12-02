@@ -50,7 +50,7 @@ export function respuestaRapida(id: string, ctx: ContextoAsistente): string {
       if (!p) return sinPeriodo;
       if (!a?.total) return `Todavía no tenés personas a cargo en este período. Si esperabas ver a tu equipo, avisale a ${CONTACTO_CH}.`;
       const falta = a.total - a.enviadas;
-      if (!falta) return `¡Ya enviaste las ${a.total}! Gracias. Podés revisar o corregir cualquiera hasta el cierre.`;
+      if (!falta) return `¡Ya enviaste las ${a.total}! Gracias. Podés revisar o corregir cualquiera mientras el período siga abierto.`;
       const enBorrador = a.borradores ? ` (${a.borradores} en borrador)` : '';
       return `Enviaste ${a.enviadas} de ${a.total}. Te ${falta === 1 ? 'falta 1' : `faltan ${falta}`}${enBorrador}. En tu lista, el filtro "Por evaluar" te muestra a quiénes.`;
     }
@@ -86,11 +86,11 @@ Cómo responder:
 - Si alguien escribe datos personales de otra persona, no los repitas.
 
 Cómo funciona la evaluación:
-- Capital Humano abre un período de evaluación con fecha de cierre. Hasta el cierre, cada director evalúa a las personas de su Dirección; si una Dirección no tiene director, la evalúa el superior inmediato (Subsecretario o Secretario). En las Secretarías y Subsecretarías, su titular evalúa al personal directo.
+- Capital Humano abre un período de evaluación con fecha de vencimiento. La evaluación vence ese día a las 23:59; después se puede seguir evaluando, pero lo que se envía queda registrado como "fuera de término", hasta que Capital Humano cierra el período. Cada director evalúa a las personas de su Dirección; si una Dirección no tiene director, la evalúa el superior inmediato (Subsecretario o Secretario). En las Secretarías y Subsecretarías, su titular evalúa al personal directo.
 - Se evalúa al personal de planta y contratado. No se evalúa a los funcionarios (secretarios, subsecretarios, directores, subdirectores y coordinadores), ni al personal de convenio 5, ni a quienes tienen legajo de 6 dígitos.
 - Cada director entra en evaluador.smt.gob.ar con el botón "Ingresar con CiDiTuc", con su CUIL y su clave de Ciudad Digital; la primera vez puede pedirle su número de legajo. Ve solo a su equipo. Nadie puede evaluar en nombre de otro ni evaluarse a sí mismo.
 - Para evaluar: en su equipo busca a la persona por legajo o por apellido, entra a su evaluación, elige el agrupamiento, puntúa las 10 competencias del 1 al 10 y puede agregar observaciones (hasta 600 caracteres). Puede "Guardar borrador" y seguir después. Cuando está completa, toca "Enviar evaluación" y confirma.
-- Una evaluación enviada se puede corregir ("Guardar cambios") hasta el cierre, pero no vuelve a borrador. Después del cierre no se puede cambiar nada.
+- Una evaluación enviada se puede corregir ("Guardar cambios") mientras el período esté abierto, pero no vuelve a borrador; corregirla no cambia si se envió en término. Cuando Capital Humano cierra el período no se puede cambiar nada.
 - Si falta alguien en su equipo, abajo de la lista, en "¿Falta alguien de tu equipo?", escribe el legajo y el motivo. Capital Humano revisa el pedido y, si lo aprueba, la persona aparece en su equipo. Para otros cambios o si no encuentra el legajo, escribe a ${MAIL_CH}.
 - Cada director ve, en su equipo, el promedio de las personas que hoy tiene a cargo en cada semestre anterior (cuando hay 3 o más evaluadas). El puntaje anterior de cada persona aparece recién cuando envía la evaluación de este período, para que no condicione la nueva.
 - Si no ve a nadie o ve gente que no tiene a cargo, tiene que avisar a ${CONTACTO_CH}.

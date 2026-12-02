@@ -6,7 +6,7 @@ import { TarjetaGrafico } from '@/components/TarjetaGrafico';
 import { MAIL_CH } from '@/lib/contacto';
 import { respondidas } from '@/lib/escala';
 import { f1, promedio } from '@/lib/formato';
-import { fecha, HORA_CIERRE, periodoActual, textoCierre } from '@/lib/periodos';
+import { diaEnTucuman, diasFueraDeTermino, fecha, periodoActual, textoCierre } from '@/lib/periodos';
 import { esCH, requerirUsuario } from '@/lib/sesion';
 import { traerTodo } from '@/lib/supabase/admin';
 import { clienteServidor } from '@/lib/supabase/servidor';
@@ -72,7 +72,8 @@ export default async function Equipo({ searchParams }: { searchParams: Promise<{
       estado: e?.estado ?? 'pendiente',
       total: e?.total ?? 0,
       respondidas: e ? respondidas(e.puntajes) : 0,
-      fecha: e?.estado === 'enviada' && e.enviada_en ? fecha(e.enviada_en).slice(0, 5) : null,
+      fecha: e?.estado === 'enviada' && e.enviada_en ? fecha(diaEnTucuman(e.enviada_en)).slice(0, 5) : null,
+      tarde: e?.estado === 'enviada' ? diasFueraDeTermino(e.enviada_en, periodo.cierre) : 0,
       anterior: anterior.get(a.legajo) ?? null,
     };
   });
@@ -117,7 +118,7 @@ export default async function Equipo({ searchParams }: { searchParams: Promise<{
           <Migue />
           <div>
             <h2>¡Listo! Evaluaste a todo tu equipo.</h2>
-            <p className="sub">Gracias. Podés revisar o corregir cualquier evaluación hasta el {fecha(periodo.cierre)} a las {HORA_CIERRE}.</p>
+            <p className="sub">Gracias. Podés revisar o corregir cualquier evaluación mientras el período siga abierto.</p>
           </div>
         </section>
       )}

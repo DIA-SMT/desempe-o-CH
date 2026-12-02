@@ -33,14 +33,29 @@ export async function periodoAnterior(supabase: SupabaseClient, actual: Periodo 
 
 export const fecha = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
 
+// Las fechas se cuentan en la hora de Tucumán (no la del servidor ni UTC): algo enviado el viernes a las 23:30 es del viernes.
+const ZONA = 'America/Argentina/Tucuman';
+const formatoDia = new Intl.DateTimeFormat('en-CA', { timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit' });
+/** Día (AAAA-MM-DD) en Tucumán de un instante. */
+export const diaEnTucuman = (instante: string | Date) => formatoDia.format(typeof instante === 'string' ? new Date(instante) : instante);
+const diasEntre = (desde: string, hasta: string) => Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 864e5);
+
 export function diasParaCierre(p: Periodo, hoy = new Date()): number {
-  const [y, m, d] = p.cierre.split('-').map(Number);
-  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())) / 864e5);
+  return diasEntre(diaEnTucuman(hoy), p.cierre);
 }
 
-// El período se cierra solo el día de cierre a esta hora (hora de Tucumán): lo hace el cron del servidor
-// (/etc/cron.d/cierre-evaluador → /api/cron/cerrar-periodo). Capital Humano lo puede cerrar antes a mano.
+// La fecha de cierre es un VENCIMIENTO, no un cierre (pedido de CH, 02/12/2026): vence ese día a las 23:59 de Tucumán,
+// pero se puede seguir evaluando «fuera de término» hasta que Capital Humano cierre el período desde Configuración.
+// (El cierre automático por cron, /api/cron/cerrar-periodo, quedó sin programar.)
 export const HORA_CIERRE = '23:59';
+
+/** Días de demora de una evaluación enviada (por la fecha del primer envío): 0 si se envió en término. */
+export function diasFueraDeTermino(enviadaEn: string | null | undefined, cierre: string): number {
+  if (!enviadaEn) return 0;
+  return Math.max(0, diasEntre(cierre, diaEnTucuman(enviadaEn)));
+}
+
+export const textoDias = (n: number) => `${n} ${n === 1 ? 'día' : 'días'}`;
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const diaDeLaSemana = (iso: string) => {
@@ -51,21 +66,30 @@ const diaDeLaSemana = (iso: string) => {
 export function textoCierre(p: Periodo): string {
   const d = diasParaCierre(p);
   const f = fecha(p.cierre);
-  if (d > 1) return `cierra el ${f} a las ${HORA_CIERRE} (faltan ${d} días)`;
-  if (d === 1) return `cierra mañana, ${f}, a las ${HORA_CIERRE}`;
-  if (d === 0) return `cierra hoy, ${f}, a las ${HORA_CIERRE}`;
+  if (d > 1) return `vence el ${f} a las ${HORA_CIERRE} (faltan ${d} días)`;
+  if (d === 1) return `vence mañana, ${f}, a las ${HORA_CIERRE}`;
+  if (d === 0) return `vence hoy, ${f}, a las ${HORA_CIERRE}`;
+  if (p.estado === 'abierto') return `venció el ${f}, hace ${textoDias(-d)}; se sigue evaluando fuera de término`;
   return `cerró el ${f}`;
 }
 
-// Cartel para quien entra a evaluar: cuándo cierra y qué pasa después. Más fuerte el último día y el anterior.
+// Cartel para quien entra a evaluar. Antes del vencimiento: cuándo vence (más fuerte el día anterior y el mismo día).
+// Después: que está evaluando fuera de término y hace cuántos días venció.
 export function avisoCierre(p: Periodo): { titulo: string; detalle: string; urgente: boolean } | null {
+  if (p.estado !== 'abierto') return null;
   const d = diasParaCierre(p);
-  if (p.estado !== 'abierto' || d < 0) return null;
   const f = `${diaDeLaSemana(p.cierre)} ${fecha(p.cierre).slice(0, 5)}`;
+  if (d < 0) {
+    return {
+      titulo: `Estás evaluando fuera de término: la evaluación venció el ${f}, hace ${textoDias(-d)}.`,
+      detalle: 'Podés seguir evaluando, pero las evaluaciones que envíes ahora quedan registradas como fuera de término.',
+      urgente: true,
+    };
+  }
   const cuando = d === 0 ? `hoy, ${f},` : d === 1 ? `mañana, ${f},` : `el ${f}`;
   return {
-    titulo: `La evaluación cierra ${cuando} a las ${HORA_CIERRE}.`,
-    detalle: 'Después ya no se pueden cargar ni corregir evaluaciones: enviá las que te falten antes de esa hora.',
+    titulo: `La evaluación vence ${cuando} a las ${HORA_CIERRE}.`,
+    detalle: 'Enviá las evaluaciones que te falten antes de esa fecha.',
     urgente: d <= 1,
   };
 }

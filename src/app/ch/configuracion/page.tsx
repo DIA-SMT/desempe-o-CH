@@ -63,7 +63,7 @@ export default async function Configuracion() {
               <dl className="facts" style={{ margin: 0 }}>
                 <div><dt>Nombre</dt><dd>{periodo.nombre}</dd></div>
                 <div><dt>Apertura</dt><dd className="num">{fecha(periodo.inicio)}</dd></div>
-                <div><dt>Cierre</dt><dd className="num">{fecha(periodo.cierre)}</dd></div>
+                <div><dt>Vencimiento</dt><dd className="num">{fecha(periodo.cierre)}</dd></div>
                 <div><dt>Estado</dt><dd>{periodo.estado === 'abierto' ? <span className="pill ok">Abierto</span> : <span className="pill warn">En preparación</span>}</dd></div>
               </dl>
               {periodo.estado === 'preparacion' ? (
@@ -88,7 +88,7 @@ export default async function Configuracion() {
                     <input name="confirmar" type="text" placeholder="Escribí CERRAR" aria-label="Confirmación para cerrar" style={{ maxWidth: 160 }} />
                     <button className="btn">Cerrar período</button>
                     <span className="sub" style={{ fontSize: '.82rem' }}>
-                      Si no lo cerrás antes, se cierra solo el {fecha(periodo.cierre)} a las {HORA_CIERRE}.
+                      Vence el {fecha(periodo.cierre)} a las {HORA_CIERRE}; después se puede seguir evaluando (queda como fuera de término) hasta que lo cierres acá.
                     </span>
                   </form>
                 </div>

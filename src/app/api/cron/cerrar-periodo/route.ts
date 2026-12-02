@@ -4,6 +4,8 @@ import { HORA_CIERRE } from '@/lib/periodos';
 import { clienteAdmin } from '@/lib/supabase/admin';
 
 // Cierra solo el período abierto cuando llega su día de cierre a las 23:59 (hora de Tucumán).
+// SIN PROGRAMAR desde el 02/12/2026: CH decidió que la fecha sea un vencimiento y se siga evaluando fuera de término
+// (el cron quedó en /root/cierre-evaluador.cron.desactivado en el servidor). Sirve si algún día se quiere volver al cierre solo.
 // Lo llama todas las noches a las 23:59, con la cabecera Authorization: Bearer CRON_SECRET, el cron del servidor
 // (/etc/cron.d/cierre-evaluador → /usr/local/bin/cierre-evaluador.sh). Los demás días no hace nada.
 // nginx no deja llamar /api/cron/ desde afuera: se llama directo a 127.0.0.1:3012.

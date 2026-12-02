@@ -13,11 +13,10 @@ interface Props {
   competencias: FilaCompetencia[];
   inicial: { puntajes: (number | null)[]; agrupamiento: string | null; observaciones: string; enviada: boolean };
   nota: string | null;
-  cierre: string;
   historial: { periodo: string; total: number }[]; // vacío hasta que se envía la de este período
 }
 
-export function FormEvaluacion({ agente, evaluador, competencias, inicial, nota, cierre, historial }: Props) {
+export function FormEvaluacion({ agente, evaluador, competencias, inicial, nota, historial }: Props) {
   const router = useRouter();
   const [puntajes, setPuntajes] = useState(inicial.puntajes);
   const [agrupamiento, setAgrupamiento] = useState(inicial.agrupamiento ?? '');
@@ -191,7 +190,7 @@ export function FormEvaluacion({ agente, evaluador, competencias, inicial, nota,
             <div className="sb-confirm">
               <p>
                 {inicial.enviada ? 'Vas a actualizar' : 'Vas a enviar'} la evaluación de <strong>{agente.nombre}</strong> con{' '}
-                <strong>{total} puntos ({cat.nombre})</strong>. Podés modificarla hasta el {cierre}.
+                <strong>{total} puntos ({cat.nombre})</strong>. Podés modificarla mientras el período siga abierto.
               </p>
               <div>
                 <button type="button" className="btn" onClick={() => setConfirmar(false)} disabled={guardando}>Revisar</button>
