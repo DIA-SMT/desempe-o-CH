@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { esSinMail } from '@/lib/cidituc';
 import { datosPeriodo, evaluadores } from '@/lib/datos-ch';
 import { categoria, nombreAgrupamiento } from '@/lib/escala';
-import { diaEnTucuman, diasFueraDeTermino, fecha, periodoActual, periodoAnterior } from '@/lib/periodos';
+import { diaEnTucuman, diasFueraDeTermino, fecha, periodoAnterior, periodoParaVer } from '@/lib/periodos';
 import { esCH, puedeVerRespuestas, usuarioActual } from '@/lib/sesion';
 import { clienteAdmin } from '@/lib/supabase/admin';
 import { clienteServidor } from '@/lib/supabase/servidor';
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
   const secretaria = request.nextUrl.searchParams.get('secretaria') ?? '';
 
   const db = clienteAdmin();
-  const periodo = await periodoActual(db);
+  const periodo = await periodoParaVer(db);
   if (!periodo) return new NextResponse('No hay un período de evaluación', { status: 404 });
   const anterior = tipo === 'resultados' ? await periodoAnterior(db, periodo) : null;
   const [D, P, usuarios] = await Promise.all([datosPeriodo(periodo.id), anterior ? datosPeriodo(anterior.id) : null, evaluadores()]);

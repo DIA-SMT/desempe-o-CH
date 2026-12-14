@@ -4,7 +4,7 @@ import { ChipCategoria } from '@/components/Escala';
 import { Leyenda } from '@/components/Graficos';
 import { nombreCorto } from '@/lib/competencias';
 import { nombreAgrupamiento, respondidas } from '@/lib/escala';
-import { diaEnTucuman, diasFueraDeTermino, fecha, periodoActual, periodoAnterior, textoDias } from '@/lib/periodos';
+import { diaEnTucuman, diasFueraDeTermino, fecha, periodoAnterior, periodoParaVer, textoDias } from '@/lib/periodos';
 import { puedeVerRespuestas, requerirCH } from '@/lib/sesion';
 import { clienteServidor } from '@/lib/supabase/servidor';
 import type { FilaCompetencia } from '@/lib/tipos';
@@ -26,7 +26,7 @@ export default async function Detalle({ params }: { params: Promise<{ legajo: st
   if (!puedeVerRespuestas(usuario)) redirect('/ch/evaluaciones');
   const { legajo } = await params;
   const supabase = await clienteServidor();
-  const periodo = await periodoActual(supabase);
+  const periodo = await periodoParaVer(supabase);
   if (!periodo) notFound();
   const anterior = await periodoAnterior(supabase, periodo);
 

@@ -9,7 +9,7 @@ import { datosPeriodo, evaluadores, resumenPeriodos, ultimosIngresos } from '@/l
 import { AGRUPAMIENTOS, categoria } from '@/lib/escala';
 import { nombreCorto } from '@/lib/competencias';
 import { f0, f1, pct, promedio } from '@/lib/formato';
-import { diasFueraDeTermino, diasParaCierre, fecha, periodoActual, periodoAnterior, textoCierre } from '@/lib/periodos';
+import { diasFueraDeTermino, diasParaCierre, fecha, periodoAnterior, periodoParaVer, textoCierre } from '@/lib/periodos';
 import { puedeVerRespuestas, requerirCH } from '@/lib/sesion';
 import { clienteAdmin } from '@/lib/supabase/admin';
 import type { FilaEvaluacion } from '@/lib/tipos';
@@ -31,7 +31,7 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
   const visible = (n: number) => ve || n >= MIN_GRUPO;
   const { secretaria = '', agrup = '' } = await searchParams;
   const db = clienteAdmin();
-  const periodo = await periodoActual(db);
+  const periodo = await periodoParaVer(db);
   if (!periodo) {
     return (
       <section className="card vacio">
@@ -52,6 +52,7 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
   ]);
   const etqA = periodo.nombre, etqP = anterior?.nombre ?? null;
   const abierto = periodo.estado === 'abierto';
+  const cerrado = periodo.estado === 'cerrado';
 
   // Selección
   const padron = D.padron.filter((a) => !secretaria || a.secretaria === secretaria);
@@ -92,10 +93,13 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
   ];
 
   // Ritmo de carga: envíos acumulados por día, del inicio a hoy
-  // Si ya venció y sigue abierto, el gráfico llega hasta hoy (lo enviado fuera de término también cuenta)
+  // Si ya venció y sigue abierto, el gráfico llega hasta hoy (lo enviado fuera de término también cuenta).
+  // Cerrado: llega hasta el último envío (o el vencimiento, si se terminó antes).
   const hoy = diaDe(new Date().toISOString());
   const plazo = diasEntre(periodo.inicio, periodo.cierre) + 1;
-  const hasta = hoy < periodo.cierre ? hoy : abierto ? hoy : periodo.cierre;
+  const ultimoEnvio = D.evaluaciones.reduce(
+    (m, e) => (e.estado === 'enviada' && e.enviada_en && diaDe(e.enviada_en) > m ? diaDe(e.enviada_en) : m), periodo.cierre);
+  const hasta = abierto ? hoy : cerrado ? ultimoEnvio : hoy < periodo.cierre ? hoy : periodo.cierre;
   const diasPeriodo = Math.max(plazo, diasEntre(periodo.inicio, hasta) + 1);
   const fueraDeTermino = enviadasSel.filter((e) => diasFueraDeTermino(e.enviada_en, periodo.cierre) > 0).length;
   const porDia = new Map<string, number>();
@@ -213,7 +217,9 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
       />
       <div className="banner-fila">
         <p className="banner">
-          {abierto ? `Resultados parciales: ${f0(enviadasSel.length)} de ${f0(padron.length)} evaluaciones enviadas.` : 'El período todavía no está abierto.'}
+          {abierto ? `Resultados parciales: ${f0(enviadasSel.length)} de ${f0(padron.length)} evaluaciones enviadas.`
+            : cerrado ? `Período cerrado: ${f0(enviadasSel.length)} de ${f0(padron.length)} evaluaciones enviadas. Ya no se pueden cargar ni modificar.`
+            : 'El período todavía no está abierto.'}
           {etqP ? ` La comparación usa ${etqP}.` : ' Cuando se carguen los resultados de años anteriores, vas a ver la comparación acá.'}
           {agrup && ' El filtro de agrupamiento se aplica a los resultados del período actual, no al avance ni a los semestres anteriores.'}
         </p>
@@ -247,14 +253,14 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
         <div className="card kpi">
           <p className="kpi-label">Evaluadores con pendientes</p>
           <p className="kpi-val">{conPendientes}<small>de {evals.length}</small></p>
-          <p className="kpi-sub">{abierto ? `El período ${textoCierre(periodo)}` : ''}</p>
+          <p className="kpi-sub">{abierto || cerrado ? `El período ${textoCierre(periodo)}` : ''}</p>
         </div>
       </div>
 
       <div className="grid2">
-        {abierto && puntos.length > 0 && (
+        {(abierto || cerrado) && puntos.length > 0 && (
           <TarjetaGrafico className="span2" titulo="Ritmo de carga"
-            subtitulo={`${f0(enviadasSel.length)} de ${f0(padron.length)} enviadas.${proyeccion != null && restantes > 0
+            subtitulo={`${f0(enviadasSel.length)} de ${f0(padron.length)} enviadas.${abierto && proyeccion != null && restantes > 0
               ? ` A este ritmo (${f1(porDiaActual)} por día) se llega al ${pct(padron.length ? proyeccion / padron.length : 0)} al vencimiento; para terminar hacen falta ${f0(necesarioPorDia)} por día.`
               : ''}${fueraDeTermino > 0 ? ` Fuera de término: ${f0(fueraDeTermino)}.` : ''}`}
             leyenda={<LeyendaRitmo />} tabla={<TablaRitmo puntos={puntos} dias={diasPeriodo} total={padron.length} plazo={plazo} />}>

@@ -23,6 +23,16 @@ export async function periodoActual(supabase: SupabaseClient): Promise<Periodo |
   return lista.find((p) => p.estado === 'abierto') ?? lista[0] ?? null;
 }
 
+// Período que muestra el panel de Capital Humano: el que está en curso o, si no hay, el último que se cerró (no histórico).
+// Así, después de «Cerrar período», el tablero, el listado de evaluaciones y las descargas siguen mostrando sus resultados.
+export async function periodoParaVer(supabase: SupabaseClient): Promise<Periodo | null> {
+  const actual = await periodoActual(supabase);
+  if (actual) return actual;
+  const { data } = await supabase.from('periodos').select(CAMPOS).eq('estado', 'cerrado').eq('historico', false)
+    .order('cierre', { ascending: false }).limit(1);
+  return ((data ?? [])[0] as Periodo | undefined) ?? null;
+}
+
 // Período anterior con resultados, para comparar (cerrado o histórico importado).
 export async function periodoAnterior(supabase: SupabaseClient, actual: Periodo | null): Promise<Periodo | null> {
   let q = supabase.from('periodos').select(CAMPOS).eq('estado', 'cerrado').order('cierre', { ascending: false }).limit(1);
@@ -66,6 +76,7 @@ const diaDeLaSemana = (iso: string) => {
 export function textoCierre(p: Periodo): string {
   const d = diasParaCierre(p);
   const f = fecha(p.cierre);
+  if (p.estado === 'cerrado') return `está cerrado (venció el ${f})`;
   if (d > 1) return `vence el ${f} a las ${HORA_CIERRE} (faltan ${d} días)`;
   if (d === 1) return `vence mañana, ${f}, a las ${HORA_CIERRE}`;
   if (d === 0) return `vence hoy, ${f}, a las ${HORA_CIERRE}`;

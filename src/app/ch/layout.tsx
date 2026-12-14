@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { f0 } from '@/lib/formato';
-import { fecha, periodoActual, textoCierre } from '@/lib/periodos';
+import { fecha, periodoParaVer, textoCierre } from '@/lib/periodos';
 import { requerirCH } from '@/lib/sesion';
 import { clienteAdmin } from '@/lib/supabase/admin';
 import { Pestanas } from './Pestanas';
@@ -8,7 +8,7 @@ import { Pestanas } from './Pestanas';
 export default async function LayoutCH({ children }: { children: React.ReactNode }) {
   const usuario = await requerirCH();
   const db = clienteAdmin();
-  const periodo = await periodoActual(db);
+  const periodo = await periodoParaVer(db);
   const [{ count: pendientes }, { count: equipoPropio }] = await Promise.all([
     db.from('solicitudes').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente'),
     periodo?.estado === 'abierto'
@@ -25,7 +25,9 @@ export default async function LayoutCH({ children }: { children: React.ReactNode
           {periodo
             ? periodo.estado === 'abierto'
               ? `Período ${periodo.nombre}: abrió el ${fecha(periodo.inicio)} y ${textoCierre(periodo)}.`
-              : `Período ${periodo.nombre} en preparación. Todavía no está abierto para los directores.`
+              : periodo.estado === 'cerrado'
+                ? `Período ${periodo.nombre}: cerrado. Venció el ${fecha(periodo.cierre)}; ya no se pueden cargar ni modificar evaluaciones.`
+                : `Período ${periodo.nombre} en preparación. Todavía no está abierto para los directores.`
             : 'No hay un período en curso. Creá uno en Configuración.'}
         </p>
         {/* Quien es de Capital Humano y además evalúa a su personal pasa de una vista a la otra desde acá */}

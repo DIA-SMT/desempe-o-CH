@@ -4,7 +4,7 @@ import { Filtros } from '@/components/Filtros';
 import { datosPeriodo, evaluadores } from '@/lib/datos-ch';
 import { respondidas } from '@/lib/escala';
 import { f0, normalizar } from '@/lib/formato';
-import { diaEnTucuman, diasFueraDeTermino, fecha, periodoActual, periodoAnterior, textoDias } from '@/lib/periodos';
+import { diaEnTucuman, diasFueraDeTermino, fecha, periodoAnterior, periodoParaVer, textoDias } from '@/lib/periodos';
 import { puedeVerRespuestas, requerirCH } from '@/lib/sesion';
 import { clienteAdmin } from '@/lib/supabase/admin';
 
@@ -17,7 +17,7 @@ export default async function Evaluaciones({ searchParams }: {
   const ve = puedeVerRespuestas(usuario);
   const { q = '', secretaria = '', unidad = '', estado = '', pagina = '1' } = await searchParams;
   const db = clienteAdmin();
-  const periodo = await periodoActual(db);
+  const periodo = await periodoParaVer(db);
   if (!periodo) return <section className="card vacio"><h2>Todavía no hay un período de evaluación</h2></section>;
 
   const anterior = ve ? await periodoAnterior(db, periodo) : null;

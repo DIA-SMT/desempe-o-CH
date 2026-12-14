@@ -1,7 +1,7 @@
 import { LeyendaCategorias, Regla } from '@/components/Escala';
 import { esSinMail } from '@/lib/cidituc';
 import { f0 } from '@/lib/formato';
-import { fecha, HORA_CIERRE, periodoActual } from '@/lib/periodos';
+import { fecha, HORA_CIERRE, periodoActual, periodoParaVer } from '@/lib/periodos';
 import { puedeGestionarUsuarios, requerirCH, ROLES, type Rol } from '@/lib/sesion';
 import { clienteAdmin, traerTodo } from '@/lib/supabase/admin';
 import { abrirPeriodo, actualizarFoto, cambiarUsuario, cerrarPeriodo, crearPeriodo, guardarUsuarioCH, sincronizarAhora } from '../actions';
@@ -14,6 +14,8 @@ export default async function Configuracion() {
   const yo = await requerirCH();
   const db = clienteAdmin();
   const periodo = await periodoActual(db);
+  // Sin período en curso: el último cerrado, para avisar que sus resultados se siguen viendo
+  const ultimoCerrado = periodo ? null : await periodoParaVer(db);
 
   const [{ count: agentes }, { data: unidades }, { data: ultima }, comps, asignaciones, { data: usuariosCH }, conAgentes] = await Promise.all([
     db.from('agentes').select('legajo', { count: 'exact', head: true }).eq('activo', true),
@@ -50,6 +52,11 @@ export default async function Configuracion() {
           <h2>Período de evaluación</h2>
           {!periodo ? (
             <form action={crearPeriodo} style={{ display: 'grid', gap: 12 }}>
+              {ultimoCerrado && (
+                <p className="sub" style={{ fontSize: '.88rem' }}>
+                  El período {ultimoCerrado.nombre} está cerrado: sus resultados se siguen viendo en el Tablero y en Evaluaciones.
+                </p>
+              )}
               <p className="sub" style={{ fontSize: '.88rem' }}>No hay un período en curso. Al crearlo se copian las competencias del período anterior.</p>
               <div className="field"><label htmlFor="nombre">Nombre</label><input id="nombre" name="nombre" type="text" required placeholder="2do semestre 2026" /></div>
               <div className="form-grid">

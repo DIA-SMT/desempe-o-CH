@@ -6,7 +6,7 @@ import { TarjetaGrafico } from '@/components/TarjetaGrafico';
 import { MAIL_CH } from '@/lib/contacto';
 import { respondidas } from '@/lib/escala';
 import { f1, promedio } from '@/lib/formato';
-import { diaEnTucuman, diasFueraDeTermino, fecha, periodoActual, textoCierre } from '@/lib/periodos';
+import { diaEnTucuman, diasFueraDeTermino, fecha, periodoActual, periodoParaVer, textoCierre } from '@/lib/periodos';
 import { esCH, requerirUsuario } from '@/lib/sesion';
 import { traerTodo } from '@/lib/supabase/admin';
 import { clienteServidor } from '@/lib/supabase/servidor';
@@ -29,13 +29,18 @@ export default async function Equipo({ searchParams }: { searchParams: Promise<{
   );
 
   if (!periodo || periodo.estado !== 'abierto') {
+    // Si lo último fue un cierre, se dice que el período cerró (no solo que no hay uno abierto)
+    const cerrado = periodo ? null : await periodoParaVer(supabase);
     return (
       <>
       {volver}
       <section className="card vacio">
         <Migue />
-        <h1>No hay una evaluación abierta</h1>
-        <p className="sub">Cuando Capital Humano abra el próximo período de evaluación, vas a ver acá a la gente que tenés a cargo.</p>
+        <h1>{cerrado ? `La evaluación del ${cerrado.nombre} está cerrada` : 'No hay una evaluación abierta'}</h1>
+        <p className="sub">
+          {cerrado ? 'Capital Humano cerró el período: ya no se pueden cargar ni modificar evaluaciones. ' : ''}
+          Cuando Capital Humano abra el próximo período de evaluación, vas a ver acá a la gente que tenés a cargo.
+        </p>
       </section>
       </>
     );
